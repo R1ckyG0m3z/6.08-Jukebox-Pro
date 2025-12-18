@@ -1,5 +1,6 @@
 import db from "#db/client";
 
+// create a new track
 export async function createTrack(name, durationMs) {
   const sql = `
   INSERT INTO tracks
@@ -14,6 +15,7 @@ export async function createTrack(name, durationMs) {
   return track;
 }
 
+// get all tracks
 export async function getTracks() {
   const sql = `
   SELECT *
@@ -23,6 +25,7 @@ export async function getTracks() {
   return tracks;
 }
 
+// get tracks by playlist id
 export async function getTracksByPlaylistId(id) {
   const sql = `
   SELECT tracks.*
@@ -36,6 +39,7 @@ export async function getTracksByPlaylistId(id) {
   return tracks;
 }
 
+// get track by id
 export async function getTrackById(id) {
   const sql = `
   SELECT *

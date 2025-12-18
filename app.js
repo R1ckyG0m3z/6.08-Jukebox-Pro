@@ -2,17 +2,20 @@ import express from "express";
 const app = express();
 export default app;
 
-import morgan from "morgan";
-
-import tracksRouter from "#api/tracks";
+import getUserFromToken from "#middleware/getUserFromToken";
 import playlistsRouter from "#api/playlists";
+import tracksRouter from "#api/tracks";
+// Import the users router
+import usersRouter from "#api/users";
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan("dev"));
-
+app.use(getUserFromToken);
 app.use("/tracks", tracksRouter);
 app.use("/playlists", playlistsRouter);
+
+// Mount the users router at the /users path
+app.use("/users", usersRouter);
 
 app.use((err, req, res, next) => {
   // A switch statement can be used instead of if statements
@@ -33,5 +36,5 @@ app.use((err, req, res, next) => {
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).send("Sorry! Something went wrong.");
+  res.status(500).send("Opps! Something went wrong.");
 });

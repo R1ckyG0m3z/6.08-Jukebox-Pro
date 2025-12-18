@@ -2,38 +2,35 @@ import express from "express";
 const router = express.Router();
 export default router;
 
-import {
-  createPlaylist,
-  getPlaylistById,
-  getPlaylists,
-} from "#db/queries/playlists";
 import { createPlaylistTrack } from "#db/queries/playlists_tracks";
 import { getTracksByPlaylistId } from "#db/queries/tracks";
+import requireUser from "#middleware/requireUser";
+import requireBody from "#middleware/requireBody";
+import { createPlaylist } from "#db/queries/playlists";
+import { getPlaylistById } from "#db/queries/playlists";
+import { getPlaylistsByUserId } from "#db/queries/playlists";
+
+router.use(requireUser);
+
+// GET /playlists
 
 router.get("/", async (req, res) => {
-  const playlists = await getPlaylists();
+  const playlists = await getPlaylistsByUserId(req.user.id);
   res.send(playlists);
-});
-
-router.post("/", async (req, res) => {
-  if (!req.body) return res.status(400).send("Request body is required.");
-
-  const { name, description } = req.body;
-  if (!name || !description)
-    return res.status(400).send("Request body requires: name, description");
-
-  const playlist = await createPlaylist(name, description);
-  res.status(201).send(playlist);
 });
 
 router.param("id", async (req, res, next, id) => {
   const playlist = await getPlaylistById(id);
-  if (!playlist) return res.status(404).send("Playlist not found.");
+  if (!playlist) return res.status(404).send("Opps! Playlist not found.");
+
+  if (playlist.user_id !== req.user.id)
+    return res.status(403).send("Access denied. You do not own this playlist.");
 
   req.playlist = playlist;
   next();
 });
 
+// GET /playlists/:id
 router.get("/:id", (req, res) => {
   res.send(req.playlist);
 });
@@ -43,12 +40,16 @@ router.get("/:id/tracks", async (req, res) => {
   res.send(tracks);
 });
 
-router.post("/:id/tracks", async (req, res) => {
-  if (!req.body) return res.status(400).send("Request body is required.");
+// POST /playlists
+router.post("/", requireBody(["name", "description"]), async (req, res) => {
+  const { name, description } = req.body;
+  const playlist = await createPlaylist(name, description, req.user.id);
+  res.status(201).send(playlist);
+});
 
+// POST /playlists/:id/tracks
+router.post("/:id/tracks", requireBody(["trackId"]), async (req, res) => {
   const { trackId } = req.body;
-  if (!trackId) return res.status(400).send("Request body requires: trackId");
-
   const playlistTrack = await createPlaylistTrack(req.playlist.id, trackId);
   res.status(201).send(playlistTrack);
 });
